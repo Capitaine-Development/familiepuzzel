@@ -23,7 +23,8 @@ Static site, plain HTML/CSS/JS, no build step, no npm, no database. UI text is D
 - Small screens (`klein`) use another view of the same table: the board shows only the puzzle, and loose pieces lying outside the frame (`inKader` is false) appear in a tray (`toonBak`). Every piece has a fixed slot there and all slots fit without scrolling. Keep `touch-action: none`: when the tray could scroll, the browser cancelled drags and pieces jumped back. State and messages are identical to the big view.
 - `KOL` x `RIJ` sets the number of pieces. If you change it, also change the `tafel40-` prefix (old and new versions must not share a channel), the texts in `index.html` and the start slots in `beginStand`.
 - `poppetjes.webp` holds the thirteen avatars side by side (176 px each), cut from the drawing, in the order of `namen`.
-- `zendPauze()` slows position updates as more people drag, to stay under the free plan's 100 messages per second, sent and received combined. Keep it.
+- Supabase free plan: 100 messages per second, sent and received combined, so one broadcast in a room of 14 connections costs 14. `zendPauze()` therefore spaces out positions while dragging (budget 20/s) and leaves the rest for picking up, dropping and joining. Measured with 13 simulated players dragging nonstop plus a big screen: see the commit message. Do not raise the budget without measuring again.
+- The name is asked on every load (unless `?wie=` is set) and can be changed by tapping the avatars.
 - `ronde` is the game number; "Opnieuw voor iedereen" and `?reset=1` raise it (time based, see `volgendeRonde`) and reset everyone.
 - Empty Supabase values in `config.js` give a demo mode between tabs on one device.
 - The blackout at the halfway point is a joke about power cuts in Malawi, not a bug.

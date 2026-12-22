@@ -151,7 +151,8 @@ function teken(nu) {
     if (mijn && mijn.p === p) { s.zx = s.x; s.zy = s.y; }
     else {
       const dx = s.x - s.zx, dy = s.y - s.zy;
-      if (Math.abs(dx) + Math.abs(dy) > 1) { s.zx += dx * .2; s.zy += dy * .2; nog = true; } else { s.zx = s.x; s.zy = s.y; }
+      const f = houders.has(p) ? klem(55 / zendPauze(), .03, .2) : .2; // langzamer glijden als er minder posities binnenkomen
+      if (Math.abs(dx) + Math.abs(dy) > 1) { s.zx += dx * f; s.zy += dy * f; nog = true; } else { s.zx = s.x; s.zy = s.y; }
     }
     if (klein && !(mijn && mijn.p === p) && !houders.has(p) && !inKader(s)) continue;
     if (mijn && mijn.p === p && mijn.zweef) continue; // die hangt al los onder je vinger
@@ -160,7 +161,7 @@ function teken(nu) {
   }
   // naamkaartjes bovenop alles
   for (const [p, h] of houders) {
-    if (Date.now() - h.t > 8000) { houders.delete(p); setTimeout(toonBak); continue; }
+    if (Date.now() - h.t > 10000) { houders.delete(p); setTimeout(toonBak); continue; }
     const s = stukken[p]; if (s.vast) { houders.delete(p); continue; }
     const g = (kijkt ? 20 : 13) / z.s; ctx.font = `700 ${g}px "Comic Relief",sans-serif`; ctx.textAlign = "center";
     const b = ctx.measureText(naam(h.n)).width, y = s.zy + BH / 2, pg = g * 2.9;
@@ -230,7 +231,7 @@ bord.addEventListener("pointerdown", (e) => {
         muis = m;
         mijn = { p, id: e.pointerId, gx: s.zx - t.x, gy: s.zy - t.y, til: 0, touch: e.pointerType !== "mouse", x0: s.x, y0: s.y, mx: m.x, my: m.y, los: false };
         s.x = s.zx; s.y = s.zy;
-        naarBoven(p); zendSleep(); vraag();
+        naarBoven(p); vraag();
       }
     }
   }
@@ -242,7 +243,7 @@ bord.addEventListener("pointermove", (e) => {
   if (mijn) {
     if (mijn.id !== e.pointerId) return;
     muis = m;
-    if (!mijn.los && Math.hypot(m.x - mijn.mx, m.y - mijn.my) > 5) { mijn.los = true; if (mijn.touch) mijn.til = 34; }
+    if (!mijn.los && Math.hypot(m.x - mijn.mx, m.y - mijn.my) > 5) { mijn.los = true; zendSleep(); if (mijn.touch) mijn.til = 34; }
     if (mijn.los) volg();
     return;
   }
@@ -358,8 +359,8 @@ $("spiek").onclick = () => { spiek = !spiek; $("spiek").setAttribute("aria-press
 
 function naarBoven(p) { const k = hoogte.indexOf(p); if (k >= 0 && k !== hoogte.length - 1) { hoogte.splice(k, 1); hoogte.push(p); } }
 function laatTerug() { // niet echt versleept: terug naar waar het lag
-  const { p, x0, y0 } = mijn, s = stukken[p]; mijn = null; s.x = x0; s.y = y0;
-  net.stuur("laat", { p, ...pak(s), n: ik }); vraag();
+  const { p, x0, y0, sx } = mijn, s = stukken[p]; mijn = null; s.x = x0; s.y = y0;
+  if (sx !== undefined) net.stuur("laat", { p, ...pak(s), n: ik }); vraag(); // alleen melden als anderen het zagen bewegen
 }
 function laatLos() {
   const { p, touch: raakt } = mijn, s = stukken[p], t = thuis(p); mijn = null;
@@ -375,12 +376,13 @@ const pak = (s) => ({ x: s.x, y: s.y, v: s.v, vast: s.vast });
 // Gratis Supabase staat 100 berichten per seconde toe, verzonden en ontvangen samen.
 // Hoe meer mensen tegelijk slepen, hoe minder vaak we een positie sturen; het beeld glijdt er vloeiend tussendoor.
 let laatsteZend = 0, laatsteStand = 0, gewijzigd = false;
-const zendPauze = () => Math.max(200, ((houders.size + 1) * (online.size + 1) * 1000) / 70);
+// Tussenposities krijgen hooguit 20 per seconde; de rest is ruimte voor oppakken, neerleggen en binnenkomen.
+const zendPauze = () => Math.max(200, ((houders.size + 1) * net.verbindingen() * 1000) / 20);
 function zendSleep() { if (!mijn) return; laatsteZend = performance.now(); const s = stukken[mijn.p]; mijn.sx = s.x; mijn.sy = s.y; net.stuur("sleep", { p: mijn.p, x: Math.round(s.x), y: Math.round(s.y), n: ik, r: ronde }); }
 setInterval(() => { // ook de laatste plek doorgeven als je stil blijft hangen
   if (!mijn) return;
   const s = stukken[mijn.p], wacht = performance.now() - laatsteZend;
-  if (wacht > 2500 || (wacht > zendPauze() && (s.x !== mijn.sx || s.y !== mijn.sy))) zendSleep();
+  if (wacht > 4000 || (wacht > zendPauze() && (s.x !== mijn.sx || s.y !== mijn.sy))) zendSleep();
 }, 100);
 
 const getal = (v) => typeof v === "number" && Number.isFinite(v);
@@ -442,7 +444,7 @@ function supabaseNet() {
   const db = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: false }, realtime: { params: { eventsPerSecond: 10 } } });
   const kanaal = db.channel("tafel40-" + kamer, { config: { presence: { key: sessie }, broadcast: { self: false } } });
   let verbonden = false, gemeld = false;
-  const aanwezig = () => { if (verbonden && ik) kanaal.track({ speler: ik }); };
+  const aanwezig = () => { if (verbonden && (ik || kijkt)) kanaal.track({ speler: ik }); }; // een kijkscherm telt mee als speler 0
   const ids = () => Object.keys(kanaal.presenceState()).sort();
   const n = {
     start() {
@@ -458,6 +460,7 @@ function supabaseNet() {
       return new Promise((r) => setTimeout(r, 900));
     },
     aanwezig,
+    verbindingen: () => Math.max(2, ids().length),
     leider: (zonder) => { const l = ids().filter((i) => i !== zonder); return !l.length || l[0] === sessie; },
     stuur(soort, m) { if (verbonden) kanaal.send({ type: "broadcast", event: soort, payload: { r: ronde, ...m, i: sessie } }); },
   };
@@ -472,6 +475,7 @@ function proefNet() { // zonder Supabase: samenspelen tussen tabbladen op één 
       setInterval(() => { n.aanwezig(); sync(); }, 2500); n.stuur("hallo", {});
       return new Promise((r) => setTimeout(r, 250));
     },
+    verbindingen: () => 2,
     aanwezig() { if (ik) n.stuur("hier", { n: ik }); },
     leider: (zonder) => { const l = [...wie.keys(), ...(ik ? [sessie] : [])].filter((i) => i !== zonder).sort(); return !l.length || l[0] === sessie; },
     stuur(soort, m) { zender?.postMessage({ soort, m: { r: ronde, ...m, i: sessie } }); },
@@ -533,23 +537,30 @@ function vraagReset() { // via ?reset=1; het adres wordt meteen weer gewoon, zod
   $("reset").showModal();
 }
 
+let vorige = 0; try { vorige = +localStorage.getItem("puzzel-wie"); } catch {}
 function toonKies() {
   $("kies").replaceChildren(...CFG.namen.slice(0, SPELERS).map((_, k) => {
     const n = k + 1, b = document.createElement("button"), c = document.createElement("b"), s = document.createElement("span");
     b.type = "button"; b.className = "wie"; c.className = "pop"; c.style.backgroundPosition = popStijl(n); s.textContent = naam(n);
-    if (online.has(n)) { const e = document.createElement("small"); e.textContent = "speelt al mee"; s.append(e); }
+    const uitleg = n === ik ? "dit ben jij nu" : online.has(n) ? "speelt al mee" : n === vorige ? "vorige keer" : "";
+    if (uitleg) { const e = document.createElement("small"); e.textContent = uitleg; s.append(e); }
     b.append(c, s); b.onclick = () => begin(n); return b;
   }));
 }
 function begin(n) {
-  ik = n; try { localStorage.setItem("puzzel-wie", n); } catch {}
+  if (ik && ik !== n) online.delete(ik);
+  ik = vorige = n; try { localStorage.setItem("puzzel-wie", n); } catch {}
   if ($("start").open) $("start").close();
   $("app").inert = false; online.add(n); net.aanwezig(); maten(); ververs();
+  if (!af()) meld(`Je speelt als ${naam(n)}. Klopt dat niet? Tik op de poppetjes.`);
 }
 function kijk() {
   kijkt = true; document.body.classList.add("kijkt"); if ($("start").open) $("start").close();
-  $("app").inert = false; indeling(); ververs();
+  $("app").inert = false; net.aanwezig(); indeling(); ververs();
 }
+function wissel() { if (!ik || mijn) return; toonKies(); $("start").showModal(); $("start").focus(); }
+$("spelers").onclick = wissel;
+$("spelers").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); wissel(); } };
 $("kijk").onclick = kijk;
 $("start").addEventListener("cancel", (e) => e.preventDefault());
 
@@ -564,7 +575,7 @@ async function start() {
   for (const [p, s] of stukken.entries()) if (s.vast) tekenStuk(lctx, p);
   stroomGeweest = vastAantal() >= N / 2; geladen = true;
   if (kijkt || zoek.has("scherm")) { kijk(); return vraagReset(); }
-  let w = +zoek.get("wie"); try { w = w || +localStorage.getItem("puzzel-wie"); } catch {}
+  const w = +zoek.get("wie"); // zonder ?wie= kies je na elke keer verversen opnieuw
   if (goedN(w) && !ik) begin(w); else ververs();
   vraagReset();
 }

@@ -16,7 +16,8 @@ header{background:var(--papier);border-bottom:3px solid var(--inkt);padding:calc
 .kop{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 h1{font-size:19px;line-height:1.2}
 #stand{font-weight:700;color:var(--rood);white-space:nowrap;font-variant-numeric:tabular-nums}
-#spelers{display:flex;gap:3px;margin-top:6px;max-width:560px}
+#spelers:focus-visible{outline:4px solid #48b5d8;outline-offset:3px;border-radius:12px}
+#spelers{cursor:pointer;display:flex;gap:3px;margin-top:6px;max-width:560px}
 .trui,.pop{background-image:url(poppetjes.webp);background-size:1300% 100%;background-repeat:no-repeat}
 .trui{flex:1 1 0;min-width:0;max-width:36px;aspect-ratio:1;border-radius:50%;border:2px solid #8f8468;background-color:#e4d6a8;filter:grayscale(1);opacity:.5}
 .trui.er,.trui.klaar{filter:none;opacity:1;background-color:#fff;border-color:var(--inkt)}
