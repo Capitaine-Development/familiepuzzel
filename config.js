@@ -28,6 +28,6 @@ window.PUZZEL = {
   slot: {
     titel: "Jullie hebben de sleutel!",
     tekst:
-      "Eén hoofd draagt geen dak. Niemand kreeg dit alleen voor elkaar, maar samen is de puzzel af. Neem de sleutel mee, haal elkaar op en doe op kerstavond samen de kerkdeur open.",
+      "Eén hoofd draagt geen dak. Niemand kreeg dit alleen voor elkaar, maar samen is de puzzel af. Neem de sleutel mee en zoek elkaar op, want samen vinden jullie ook de kerstmis terug.",
   },
 };
