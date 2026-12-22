@@ -2,17 +2,16 @@
 
 Eén grote tafel met 88 losse stukjes. Iedereen opent dezelfde link, kiest zijn naam en sleept stukjes naar hun plek. Alles is live te zien bij de anderen. Geen buildstap, geen npm, geen database.
 
-## Online zetten
+## Online
 
-1. **Namen:** vul in `config.js` de dertien namen in. De Supabase-gegevens staan er al in.
-2. **Vercel:** voer in deze map `npx vercel --prod` uit. Kies als framework *Other*, zonder build command.
-3. **Domein:** voeg je domein toe bij *Project > Settings > Domains* en zet het DNS-record dat Vercel toont bij je domeinbeheerder.
-4. **Toegang:** open de link in een privévenster. Vraagt hij om een Vercel-login, zet dan *Settings > Deployment Protection* uit.
-5. **Realtime:** zie je elkaar niet bewegen, controleer dan in Supabase bij *Realtime > Settings* of *Allow public access* aanstaat.
+De site staat op https://familiepuzzel.vercel.app. Elke wijziging op `main` komt vanzelf online.
+
+- **Namen:** pas ze aan in `config.js`.
+- **Eigen domein:** voeg het toe in Vercel bij *Project > Settings > Domains* en zet het DNS-record dat Vercel toont bij je domeinbeheerder.
 
 ## Links
 
-- `https://jouw-domein/` is de echte puzzel (kamer `kerstavond`).
+- `https://familiepuzzel.vercel.app/` is de echte puzzel (kamer `kerstavond`).
 - `...?kamer=test` is een aparte tafel om te oefenen. Test nooit in de echte kamer.
 - `...?scherm=1` toont de hele tafel op een tv, beamer of laptop, zonder zelf mee te spelen.
 - `...?wie=5` kiest meteen speler 5. Handig om iedereen een eigen link te sturen.

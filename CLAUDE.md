@@ -6,19 +6,15 @@ Static site, plain HTML/CSS/JS, no build step, no npm, no database. UI text is D
 
 - Supabase project `gtnmyqfuanroxdstdiny` (eu-west-1). Only Realtime broadcast and presence are used, on the public channel `tafel-<kamer>`. `config.js` already holds the URL and publishable key. That key is meant to be public. Never add a secret or service_role key.
 - The table `public.puzzel_stukjes` in that project belongs to an earlier version and is unused. Ask Martijn before dropping it.
-- Not done yet: names of players 1 to 11, Vercel deployment, custom domain, and a test against the real Realtime service. The live part was tested only with a mock that adds delay and drops some messages.
+- Live at https://familiepuzzel.vercel.app (Vercel project `familiepuzzel`, team `martijn-2451s-projects`). Every push to `main` deploys to production.
+- The repo is public because Vercel's Hobby plan does not deploy private repos owned by an organization. If it becomes private, the site stays up but new pushes no longer deploy.
+- Tested on 22 December 2026 against the real Realtime service with two separate browsers plus a big-screen view: presence, name tags while dragging, loose and correct drops in both directions, late joiner.
 
 ## To do
 
-1. Ask Martijn for the eleven missing first names (`config.js`) and for the domain he wants.
-2. Deploy to production on Vercel, team `martijn-2451s-projects`: framework "Other", no build command, output is the root. The URL must open without a Vercel login (Deployment Protection).
-3. Add the domain and show him the DNS record to set.
-4. Test on the deployed URL with `?kamer=test` in two separate browsers:
-   - dragging in one shows the piece moving with a name tag in the other
-   - a dropped loose piece ends up in the same spot in both; a correct piece clicks into the frame in both
-   - a browser that joins later gets the current table
-   - `?kamer=test&scherm=1` shows the whole table without controls
-5. Leave the default room `kerstavond` untouched. Devices remember the state of a room and will bring it back.
+1. Ask Martijn for the eleven missing first names (`config.js`).
+2. Ask for the custom domain, add it to the Vercel project and show him the DNS record to set.
+3. Test only in other rooms (`?kamer=test`). Leave the default room `kerstavond` untouched: devices remember the state of a room and will bring it back.
 
 ## How it works (`app.js`)
 
