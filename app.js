@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 
 // ---------- vaste gegevens ----------
 // De puzzel is W x H groot en ligt midden op een grotere tafel. Punt (0,0) is de linkerbovenhoek van de puzzel.
-const W = 2808, H = 1986, KOL = 11, RIJ = 8, N = KOL * RIJ, SPELERS = 13;
+const W = 2808, H = 1986, KOL = 6, RIJ = 5, N = KOL * RIJ, SPELERS = 13;
 const PW = W / KOL, PH = H / RIJ, MARGE = Math.min(PW, PH) * 0.3;
 const TAFEL = { x: -946, y: -1010, w: 4700, h: 4006 };
 const SLEUTEL = { x: (2110 / 4200) * W, y: (1345 / 2970) * H };
@@ -76,7 +76,7 @@ function beeld(i) {
 
 // ---------- toestand ----------
 // Per stukje: x,y = midden op de tafel, v = versie (hoogste wint), vast = ligt goed, n = wie het neerlegde.
-let ik = 0, kijkt = false, klein = false, alleenRand = false, gekozen = -1, geladen = false, ronde = 1, stroomGeweest = false, klaarGemeld = false;
+let ik = 0, kijkt = false, klein = false, gekozen = -1, geladen = false, ronde = 1, stroomGeweest = false, klaarGemeld = false;
 let stukken = [], hoogte = [];            // hoogte = tekenvolgorde van de losse stukjes
 const online = new Set(), houders = new Map(); // stukje -> {n, i, t}: wie heeft het nu vast
 let mijn = null;                          // {p, id, gx, gy, til, sx, sy, x0, y0} het stukje in mijn hand
@@ -88,9 +88,9 @@ const inKader = (s) => s.x > -60 && s.x < W + 60 && s.y > -60 && s.y < H + 60;
 const zichtbaar = () => (klein ? { x: -25, y: -25, w: W + 50, h: H + 50 } : TAFEL);
 
 function beginStand(r) {
-  const w = mulberry(777 + r * 31), plekken = [], cw = 335, ch = 322;
-  for (let y = 0; y < 3; y++) for (let x = 0; x < 14; x++) plekken.push([TAFEL.x + (x + .5) * cw + 5, TAFEL.y + (y + .5) * ch], [TAFEL.x + (x + .5) * cw + 5, H + 44 + (y + .5) * ch]);
-  for (let y = 0; y < 6; y++) for (const x of [TAFEL.x + 175, TAFEL.x + 560, W + 385, W + 770]) plekken.push([x, (y + .5) * (H / 6)]);
+  const w = mulberry(777 + r * 31), plekken = [], cw = TAFEL.w / 8, ch = 505;
+  for (let y = 0; y < 2; y++) for (let x = 0; x < 8; x++) plekken.push([TAFEL.x + (x + .5) * cw, TAFEL.y + (y + .5) * ch], [TAFEL.x + (x + .5) * cw, H + (y + .5) * ch]);
+  for (let y = 0; y < 3; y++) for (const x of [TAFEL.x + 430, W + 516]) plekken.push([x, (y + .5) * (H / 3)]);
   for (let i = plekken.length - 1; i > 0; i--) { const j = Math.floor(w() * (i + 1)); [plekken[i], plekken[j]] = [plekken[j], plekken[i]]; }
   stukken = Array.from({ length: N }, (_, i) => {
     const x = Math.round(plekken[i][0] + (w() - .5) * 50), y = Math.round(plekken[i][1] + (w() - .5) * 44);
@@ -262,7 +262,7 @@ bord.addEventListener("pointermove", (e) => {
 });
 function omhoog(e) {
   if (!vingers.delete(e.pointerId)) return;
-  if (mijn) { if (mijn.id === e.pointerId) (e.type === "pointerup" && mijn.los ? laatLos : laatTerug)(); return; }
+  if (mijn) { if (mijn.id === e.pointerId) (mijn.los ? laatLos : laatTerug)(); return; }
   if (e.type !== "pointerup" || bewoog) return;
   const m = lokaal(e), t = naarTafel(m.x, m.y);
   if (gekozen >= 0) { // aangetikt in de bak: leg het neer waar je tikt
@@ -282,24 +282,28 @@ $("min").onclick = () => zoomOp(bw / 2, bh / 2, 1 / 1.6);
 // ---------- de bak op de telefoon ----------
 const volgorde = [...Array(N).keys()]; // bij iedereen anders, zodat niet iedereen naar hetzelfde stukje grijpt
 for (let i = N - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [volgorde[i], volgorde[j]] = [volgorde[j], volgorde[i]]; }
-const isRand = (p) => kol(p) === 0 || kol(p) === KOL - 1 || rij(p) === 0 || rij(p) === RIJ - 1;
+// Elk stukje heeft een vaste plek in de bak. Is het weg, dan blijft die plek leeg en verschuift er niets.
 function toonBak() {
   if (!klein || !geladen) return;
-  const doos = $("stapel"), los = volgorde.filter((p) => !stukken[p].vast && (!inKader(stukken[p]) || (mijn && mijn.p === p && mijn.knop)));
-  const rand = los.filter(isRand); if (!rand.length) alleenRand = false;
-  const toon = alleenRand ? rand : los, wil = new Set(toon), er = new Map([...doos.children].map((k) => [+k.dataset.p, k]));
-  if (gekozen >= 0 && (!wil.has(gekozen) || houders.has(gekozen))) gekozen = -1;
-  for (const [p, k] of er) if (!wil.has(p)) k.remove();
-  let vorige = null;
-  for (const p of toon) {
-    let k = er.get(p);
-    if (!k) { k = bakKnop(p); if (vorige) vorige.after(k); else doos.prepend(k); }
-    const h = houders.get(p); k.dataset.wie = h ? naam(h.n) : "";
-    k.classList.toggle("bezet", !!h); k.classList.toggle("gekozen", p === gekozen); vorige = k;
+  const doos = $("stapel");
+  if (!doos.children.length) { doos.append(...volgorde.map(bakKnop)); bakMaat(); }
+  let aantal = 0;
+  if (gekozen >= 0 && (stukken[gekozen].vast || houders.has(gekozen))) gekozen = -1;
+  for (const k of doos.children) {
+    const p = +k.dataset.p, s = stukken[p], h = houders.get(p), hier = !s.vast && (!inKader(s) || !!(mijn && mijn.p === p && mijn.knop));
+    k.classList.toggle("leeg", !hier); k.disabled = !hier; k.dataset.wie = h ? naam(h.n) : "";
+    k.classList.toggle("bezet", !!h); k.classList.toggle("gekozen", p === gekozen); aantal += hier;
   }
-  $("baktekst").textContent = los.length ? `Sleep een stukje omhoog` : "Alle stukjes liggen op het bord";
-  $("rand").hidden = !rand.length; $("rand").setAttribute("aria-pressed", alleenRand);
+  $("baktekst").textContent = aantal ? "Sleep een stukje omhoog" : "Alle stukjes liggen op het bord";
 }
+function bakMaat() { // zo groot mogelijk, maar wel alles tegelijk in beeld
+  const doos = $("stapel"), b = doos.clientWidth - 12, h = doos.clientHeight - 6, cw = PW + 1.35 * MARGE, ch = PH + 1.35 * MARGE;
+  if (b < 50 || h < 50) return;
+  let g = 0, kol = 1;
+  for (let c = 3; c <= N; c++) { const m = Math.min(b / c / cw, h / Math.ceil(N / c) / ch); if (m > g) { g = m; kol = c; } }
+  doos.style.setProperty("--kol", kol); doos.style.setProperty("--b", cw * g + "px"); doos.style.setProperty("--h", ch * g + "px"); doos.style.setProperty("--beeld", BW * g + "px");
+}
+new ResizeObserver(bakMaat).observe($("stapel"));
 function bakKnop(p) {
   const k = document.createElement("button"); k.type = "button"; k.className = "stuk"; k.dataset.p = p; k.setAttribute("aria-label", "Puzzelstukje");
   k.append(beeld(p)); k.addEventListener("pointerdown", (e) => uitBak(e, p, k));
@@ -333,20 +337,20 @@ function uitBak(e, p, knop) {
     if (ev.pointerId !== e.pointerId) return;
     const bezig = zweef && mijn && mijn.p === p; klaar();
     if (bezig) {
-      const s = stukken[p], y = muis.y - mijn.til;
-      if (ev.type === "pointerup" && inKader(s) && y > 0 && y < bh && muis.x > 0 && muis.x < bw) laatLos(); else laatTerug();
+      const s = stukken[p];
+      if (muis.y - mijn.til < bh && muis.x < bw) { s.x = klem(s.x, 0, W); s.y = klem(s.y, 0, H); laatLos(); } // boven het bord: hier blijft het liggen
+      else laatTerug(); // teruggelegd in de bak
     }
     toonBak();
   };
   addEventListener("pointermove", schuif); addEventListener("pointerup", los); addEventListener("pointercancel", los);
 }
-$("rand").onclick = () => { alleenRand = !alleenRand; $("stapel").scrollTo(0, 0); toonBak(); };
 const smal = matchMedia("(max-width:700px),(max-height:480px)");
 function indeling() {
   const nu = smal.matches && !kijkt;
   if (mijn) laatTerug();
   klein = nu; gekozen = -1; document.body.classList.toggle("klein", nu); $("bak").hidden = !nu;
-  if (nu) $("rand").after($("spiek")); else $("min").after($("spiek"));
+  if (nu) $("bakkop").append($("spiek")); else $("min").after($("spiek"));
   eigenZicht = false; maten(); toonBak();
 }
 smal.addEventListener("change", indeling);
@@ -359,7 +363,7 @@ function laatTerug() { // niet echt versleept: terug naar waar het lag
 }
 function laatLos() {
   const { p, touch: raakt } = mijn, s = stukken[p], t = thuis(p); mijn = null;
-  const ruim = Math.max(PH * .34, Math.min(PH * .6, (raakt ? 22 : 15) / z.s));
+  const ruim = Math.max(PH * .34, Math.min(PH * .6, (raakt ? 26 : 15) / z.s));
   s.v++; s.n = ik; s.x = Math.round(s.x); s.y = Math.round(s.y);
   if (Math.hypot(s.x - t.x, s.y - t.y) < ruim) { s.x = t.x; s.y = t.y; s.v += 1000; s.vast = true; legVast(p); }
   net.stuur("laat", { p, ...pak(s), n: ik }); bewaar(); ververs();
@@ -429,12 +433,12 @@ setInterval(() => { if (gewijzigd && geladen && !document.hidden && net.leider()
 
 // De stand blijft ook op je eigen apparaat staan, voor als je de pagina ververst.
 let bewaarTijd = 0;
-function bewaar() { clearTimeout(bewaarTijd); bewaarTijd = setTimeout(() => { try { localStorage.setItem("tafel-" + kamer, JSON.stringify(maakStand())); } catch {} }, 300); }
+function bewaar() { clearTimeout(bewaarTijd); bewaarTijd = setTimeout(() => { try { localStorage.setItem("tafel30-" + kamer, JSON.stringify(maakStand())); } catch {} }, 300); }
 function nieuweRonde(r) { beginStand(r); lctx.clearRect(0, 0, W, H); if ($("slot").open) $("slot").close(); eigenZicht = false; maten(); }
 
 function supabaseNet() {
   const db = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: false }, realtime: { params: { eventsPerSecond: 10 } } });
-  const kanaal = db.channel("tafel-" + kamer, { config: { presence: { key: sessie }, broadcast: { self: false } } });
+  const kanaal = db.channel("tafel30-" + kamer, { config: { presence: { key: sessie }, broadcast: { self: false } } });
   let verbonden = false, gemeld = false;
   const aanwezig = () => { if (verbonden && ik) kanaal.track({ speler: ik }); };
   const ids = () => Object.keys(kanaal.presenceState()).sort();
@@ -458,7 +462,7 @@ function supabaseNet() {
   return n;
 }
 function proefNet() { // zonder Supabase: samenspelen tussen tabbladen op één apparaat
-  const zender = "BroadcastChannel" in window ? new BroadcastChannel("tafel-" + kamer) : null, wie = new Map();
+  const zender = "BroadcastChannel" in window ? new BroadcastChannel("tafel30-" + kamer) : null, wie = new Map();
   const n = {
     start() {
       zender?.addEventListener("message", ({ data: d }) => { if (d.soort === "hier") { wie.set(d.m.i, { n: d.m.n, t: Date.now() }); sync(); } else ontvang(d.soort, d.m); });
@@ -545,7 +549,7 @@ async function start() {
   toonSpelers(); toonKies(); $("start").showModal(); $("start").focus(); indeling();
   foto.src = "puzzel.webp";
   try { await foto.decode(); } catch { meld("De tekening laadt niet. Ververs de pagina."); return; }
-  try { const b = JSON.parse(localStorage.getItem("tafel-" + kamer)); if (b) leesStand(b); } catch {}
+  try { const b = JSON.parse(localStorage.getItem("tafel30-" + kamer)); if (b) leesStand(b); } catch {}
   await net.start();
   for (const [p, s] of stukken.entries()) if (s.vast) tekenStuk(lctx, p);
   stroomGeweest = vastAantal() >= N / 2; geladen = true;
