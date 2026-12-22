@@ -373,11 +373,12 @@ function legVast(p) { houders.delete(p); if (geladen) tekenStuk(lctx, p); }
 const pak = (s) => ({ x: s.x, y: s.y, v: s.v, vast: s.vast });
 
 // ---------- live berichten ----------
-// Gratis Supabase staat 100 berichten per seconde toe, verzonden en ontvangen samen.
+// Supabase Pro staat 500 berichten per seconde toe (gratis: 100), verzonden en ontvangen samen.
 // Hoe meer mensen tegelijk slepen, hoe minder vaak we een positie sturen; het beeld glijdt er vloeiend tussendoor.
 let laatsteZend = 0, laatsteStand = 0, gewijzigd = false;
-// Tussenposities krijgen hooguit 20 per seconde; de rest is ruimte voor oppakken, neerleggen en binnenkomen.
-const zendPauze = () => Math.max(200, ((houders.size + 1) * net.verbindingen() * 1000) / 20);
+// Tussenposities krijgen hooguit 250 per seconde; de rest is ruimte voor oppakken, neerleggen en binnenkomen.
+// Terug naar gratis Supabase? Zet dan eerst 60 op 200 en 250 op 20.
+const zendPauze = () => Math.max(60, ((houders.size + 1) * net.verbindingen() * 1000) / 250);
 function zendSleep() { if (!mijn) return; laatsteZend = performance.now(); const s = stukken[mijn.p]; mijn.sx = s.x; mijn.sy = s.y; net.stuur("sleep", { p: mijn.p, x: Math.round(s.x), y: Math.round(s.y), n: ik, r: ronde }); }
 setInterval(() => { // ook de laatste plek doorgeven als je stil blijft hangen
   if (!mijn) return;
