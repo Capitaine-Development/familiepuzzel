@@ -6,13 +6,13 @@ Static site, plain HTML/CSS/JS, no build step, no npm, no database. UI text is D
 
 - Supabase project `gtnmyqfuanroxdstdiny` (eu-west-1). Only Realtime broadcast and presence are used, on the public channel `tafel40-<kamer>`. `config.js` already holds the URL and publishable key. That key is meant to be public. Never add a secret or service_role key.
 - The table `public.puzzel_stukjes` in that project belongs to an earlier version and is unused. Ask Martijn before dropping it.
-- Live at https://familiepuzzel.vercel.app (Vercel project `familiepuzzel`, team `martijn-2451s-projects`). Every push to `main` deploys to production.
+- Live at https://waarisdekerstmisgebleven.be (DNS at TransIP) and https://familiepuzzel.vercel.app (Vercel project `familiepuzzel`, team `martijn-2451s-projects`). Every push to `main` deploys to production.
 - The repo is public because Vercel's Hobby plan does not deploy private repos owned by an organization. If it becomes private, the site stays up but new pushes no longer deploy.
 - Tested on 22 December 2026 against the real Realtime service with two separate browsers plus a big-screen view: presence, name tags while dragging, loose and correct drops in both directions, late joiner.
 
 ## To do
 
-1. Ask for the custom domain, add it to the Vercel project and show him the DNS record to set.
+1. Martijn plans to upgrade Supabase to Pro temporarily (500 messages/s). Only after that may the budget in `zendPauze()` go up, and it must go back down before he downgrades.
 2. Test only in other rooms (`?kamer=test`). Leave the default room `kerstavond` untouched: devices remember the state of a room and will bring it back.
 
 ## How it works (`app.js`)

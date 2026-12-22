@@ -4,14 +4,14 @@ Eén grote tafel met 40 losse stukjes. Iedereen opent dezelfde link, kiest zijn 
 
 ## Online
 
-De site staat op https://familiepuzzel.vercel.app. Elke wijziging op `main` komt vanzelf online.
+De site staat op https://waarisdekerstmisgebleven.be. Elke wijziging op `main` komt vanzelf online.
 
 - **Namen:** pas ze aan in `config.js`.
 - **Eigen domein:** voeg het toe in Vercel bij *Project > Settings > Domains* en zet het DNS-record dat Vercel toont bij je domeinbeheerder.
 
 ## Links
 
-- `https://familiepuzzel.vercel.app/` is de echte puzzel (kamer `kerstavond`).
+- `https://waarisdekerstmisgebleven.be/` is de echte puzzel (kamer `kerstavond`).
 - `...?kamer=test` is een aparte tafel om te oefenen. Test nooit in de echte kamer.
 - `...?scherm=1` toont de hele tafel op een tv, beamer of laptop, zonder zelf mee te spelen.
 - `...?reset=1` vraagt of je de tafel voor iedereen wilt leegmaken. Werkt ook samen met een kamer: `?kamer=test&reset=1`.
