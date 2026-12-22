@@ -12,9 +12,8 @@ Static site, plain HTML/CSS/JS, no build step, no npm, no database. UI text is D
 
 ## To do
 
-1. Ask Martijn for the eleven missing first names (`config.js`).
-2. Ask for the custom domain, add it to the Vercel project and show him the DNS record to set.
-3. Test only in other rooms (`?kamer=test`). Leave the default room `kerstavond` untouched: devices remember the state of a room and will bring it back.
+1. Ask for the custom domain, add it to the Vercel project and show him the DNS record to set.
+2. Test only in other rooms (`?kamer=test`). Leave the default room `kerstavond` untouched: devices remember the state of a room and will bring it back.
 
 ## How it works (`app.js`)
 
