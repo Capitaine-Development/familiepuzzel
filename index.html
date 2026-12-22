@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>De verdwenen kerstmis: de puzzel</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app" inert>
+  <header>
+    <div class="kop">
+      <h1>De verdwenen kerstmis</h1>
+      <p id="stand" aria-live="polite">0 van 88</p>
+    </div>
+    <div id="spelers" role="list" aria-label="De familie"></div>
+  </header>
+
+  <main id="tafel">
+    <canvas id="bord" aria-label="De tafel met alle puzzelstukjes"></canvas>
+    <div class="knoppen">
+      <button type="button" id="plus" aria-label="Inzoomen">+</button>
+      <button type="button" id="min" aria-label="Uitzoomen">−</button>
+      <button type="button" id="spiek" aria-pressed="false">Spiek</button>
+    </div>
+    <p id="melding" role="status"></p>
+  </main>
+
+</div>
+
+<div id="donker" hidden>
+  <p>De stroom is weer eens uitgevallen.</p>
+  <button type="button" id="kaars" class="groot">Steek een kaars aan</button>
+</div>
+
+<dialog id="start" tabindex="-1" autofocus>
+  <h2>Eén hoofd draagt geen dak</h2>
+  <p>Alle 88 stukjes liggen op één tafel, voor iedereen. Sleep een stukje naar zijn plek in het kader. Met twee vingers zoom en schuif je. Ergens in de puzzel zit de sleutel, maar die vinden jullie alleen samen.</p>
+  <p class="vraag">Wie ben jij?</p>
+  <div id="kies"></div>
+  <button type="button" id="kijk">Alleen kijken op een groot scherm</button>
+  <p id="proef" hidden>Proefmodus: je speelt nu alleen op dit apparaat.</p>
+</dialog>
+
+<dialog id="slot">
+  <h2 id="slottitel"></h2>
+  <p id="slottekst"></p>
+  <div class="rij"><button type="button" id="slotdicht" class="groot">Bekijk de tekening</button><button type="button" id="opnieuw">Opnieuw voor iedereen</button></div>
+</dialog>
+
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
