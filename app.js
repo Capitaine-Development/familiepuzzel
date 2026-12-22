@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 
 // ---------- vaste gegevens ----------
 // De puzzel is W x H groot en ligt midden op een grotere tafel. Punt (0,0) is de linkerbovenhoek van de puzzel.
-const W = 2808, H = 1986, KOL = 6, RIJ = 5, N = KOL * RIJ, SPELERS = 13;
+const W = 2808, H = 1986, KOL = 8, RIJ = 5, N = KOL * RIJ, SPELERS = 13;
 const PW = W / KOL, PH = H / RIJ, MARGE = Math.min(PW, PH) * 0.3;
 const TAFEL = { x: -946, y: -1010, w: 4700, h: 4006 };
 const SLEUTEL = { x: (2110 / 4200) * W, y: (1345 / 2970) * H };
@@ -88,8 +88,8 @@ const inKader = (s) => s.x > -60 && s.x < W + 60 && s.y > -60 && s.y < H + 60;
 const zichtbaar = () => (klein ? { x: -25, y: -25, w: W + 50, h: H + 50 } : TAFEL);
 
 function beginStand(r) {
-  const w = mulberry(777 + r * 31), plekken = [], cw = TAFEL.w / 8, ch = 505;
-  for (let y = 0; y < 2; y++) for (let x = 0; x < 8; x++) plekken.push([TAFEL.x + (x + .5) * cw, TAFEL.y + (y + .5) * ch], [TAFEL.x + (x + .5) * cw, H + (y + .5) * ch]);
+  const w = mulberry(777 + r * 31), plekken = [], cw = TAFEL.w / 10, ch = 505;
+  for (let y = 0; y < 2; y++) for (let x = 0; x < 10; x++) plekken.push([TAFEL.x + (x + .5) * cw, TAFEL.y + (y + .5) * ch], [TAFEL.x + (x + .5) * cw, H + (y + .5) * ch]);
   for (let y = 0; y < 3; y++) for (const x of [TAFEL.x + 430, W + 516]) plekken.push([x, (y + .5) * (H / 3)]);
   for (let i = plekken.length - 1; i > 0; i--) { const j = Math.floor(w() * (i + 1)); [plekken[i], plekken[j]] = [plekken[j], plekken[i]]; }
   stukken = Array.from({ length: N }, (_, i) => {
@@ -435,12 +435,12 @@ setInterval(() => { if (gewijzigd && geladen && !document.hidden && net.leider()
 
 // De stand blijft ook op je eigen apparaat staan, voor als je de pagina ververst.
 let bewaarTijd = 0;
-function bewaar() { clearTimeout(bewaarTijd); bewaarTijd = setTimeout(() => { try { localStorage.setItem("tafel30-" + kamer, JSON.stringify(maakStand())); } catch {} }, 300); }
+function bewaar() { clearTimeout(bewaarTijd); bewaarTijd = setTimeout(() => { try { localStorage.setItem("tafel40-" + kamer, JSON.stringify(maakStand())); } catch {} }, 300); }
 function nieuweRonde(r) { beginStand(r); lctx.clearRect(0, 0, W, H); if ($("slot").open) $("slot").close(); eigenZicht = false; maten(); }
 
 function supabaseNet() {
   const db = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: false }, realtime: { params: { eventsPerSecond: 10 } } });
-  const kanaal = db.channel("tafel30-" + kamer, { config: { presence: { key: sessie }, broadcast: { self: false } } });
+  const kanaal = db.channel("tafel40-" + kamer, { config: { presence: { key: sessie }, broadcast: { self: false } } });
   let verbonden = false, gemeld = false;
   const aanwezig = () => { if (verbonden && ik) kanaal.track({ speler: ik }); };
   const ids = () => Object.keys(kanaal.presenceState()).sort();
@@ -464,7 +464,7 @@ function supabaseNet() {
   return n;
 }
 function proefNet() { // zonder Supabase: samenspelen tussen tabbladen op één apparaat
-  const zender = "BroadcastChannel" in window ? new BroadcastChannel("tafel30-" + kamer) : null, wie = new Map();
+  const zender = "BroadcastChannel" in window ? new BroadcastChannel("tafel40-" + kamer) : null, wie = new Map();
   const n = {
     start() {
       zender?.addEventListener("message", ({ data: d }) => { if (d.soort === "hier") { wie.set(d.m.i, { n: d.m.n, t: Date.now() }); sync(); } else ontvang(d.soort, d.m); });
@@ -559,7 +559,7 @@ async function start() {
   toonSpelers(); toonKies(); $("start").showModal(); $("start").focus(); indeling();
   foto.src = "puzzel.webp";
   try { await foto.decode(); } catch { meld("De tekening laadt niet. Ververs de pagina."); return; }
-  try { const b = JSON.parse(localStorage.getItem("tafel30-" + kamer)); if (b) leesStand(b); } catch {}
+  try { const b = JSON.parse(localStorage.getItem("tafel40-" + kamer)); if (b) leesStand(b); } catch {}
   await net.start();
   for (const [p, s] of stukken.entries()) if (s.vast) tekenStuk(lctx, p);
   stroomGeweest = vastAantal() >= N / 2; geladen = true;

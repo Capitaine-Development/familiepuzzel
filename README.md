@@ -1,6 +1,6 @@
 # De verdwenen kerstmis: de familiepuzzel
 
-Eén grote tafel met 30 losse stukjes. Iedereen opent dezelfde link, kiest zijn naam en sleept stukjes naar hun plek. Alles is live te zien bij de anderen. Geen buildstap, geen npm, geen database.
+Eén grote tafel met 40 losse stukjes. Iedereen opent dezelfde link, kiest zijn naam en sleept stukjes naar hun plek. Alles is live te zien bij de anderen. Geen buildstap, geen npm, geen database.
 
 ## Online
 
