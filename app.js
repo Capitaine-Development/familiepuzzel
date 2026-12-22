@@ -54,6 +54,9 @@ function vorm(i) {
   return (vormen[i] = p);
 }
 const foto = new Image();
+const poppen = new Image(); // dertien poppetjes naast elkaar, in de volgorde van de nummers
+poppen.src = "poppetjes.webp"; poppen.onload = () => vraag();
+const popStijl = (n) => `${((n - 1) / (SPELERS - 1)) * 100}% 0`;
 function tekenStuk(ctx, i) {
   const x = kol(i) * PW - MARGE, y = rij(i) * PH - MARGE, sx = Math.max(0, x), sy = Math.max(0, y);
   const sw = Math.min(W, x + PW + 2 * MARGE) - sx, sh = Math.min(H, y + PH + 2 * MARGE) - sy, f = foto.naturalWidth / W;
@@ -73,13 +76,16 @@ function beeld(i) {
 
 // ---------- toestand ----------
 // Per stukje: x,y = midden op de tafel, v = versie (hoogste wint), vast = ligt goed, n = wie het neerlegde.
-let ik = 0, kijkt = false, geladen = false, ronde = 1, stroomGeweest = false, klaarGemeld = false;
+let ik = 0, kijkt = false, klein = false, alleenRand = false, gekozen = -1, geladen = false, ronde = 1, stroomGeweest = false, klaarGemeld = false;
 let stukken = [], hoogte = [];            // hoogte = tekenvolgorde van de losse stukjes
 const online = new Set(), houders = new Map(); // stukje -> {n, i, t}: wie heeft het nu vast
 let mijn = null;                          // {p, id, gx, gy, til, sx, sy, x0, y0} het stukje in mijn hand
 const sessie = Math.random().toString(36).slice(2, 10);
 const vastAantal = () => stukken.reduce((a, s) => a + (s.vast ? 1 : 0), 0);
 const af = () => vastAantal() === N;
+const inKader = (s) => s.x > -60 && s.x < W + 60 && s.y > -60 && s.y < H + 60;
+// Op een telefoon laat het bord alleen de puzzel zien; stukjes die ernaast liggen, staan in de bak eronder.
+const zichtbaar = () => (klein ? { x: -25, y: -25, w: W + 50, h: H + 50 } : TAFEL);
 
 function beginStand(r) {
   const w = mulberry(777 + r * 31), plekken = [], cw = 335, ch = 322;
@@ -105,20 +111,19 @@ function maten() {
   if (!r.width || !r.height) return;
   const mid = bw ? { x: (bw / 2 - z.x) / z.s, y: (bh / 2 - z.y) / z.s } : null;
   bw = r.width; bh = r.height; bord.width = Math.round(bw * dpr); bord.height = Math.round(bh * dpr);
-  minS = Math.min(bw / TAFEL.w, bh / TAFEL.h);
+  const T = zichtbaar(); minS = Math.min(bw / T.w, bh / T.h);
   if (!eigenZicht || !mid) startZicht(); else { z.x = bw / 2 - mid.x * z.s; z.y = bh / 2 - mid.y * z.s; begrens(); }
   vraag();
 }
 function startZicht() {
-  // Op een telefoon meteen wat dichterbij; op een groot scherm de hele tafel.
-  z.s = kijkt || bw > 700 ? minS : Math.max(minS, Math.min(bh / TAFEL.h, (bw - 12) / W));
+  z.s = minS;
   if (af()) z.s = Math.min((bw - 20) / W, (bh - 20) / H);
   z.x = bw / 2 - (W / 2) * z.s; z.y = bh / 2 - (H / 2) * z.s; begrens();
 }
 function begrens() {
   z.s = klem(z.s, minS, Math.max(1.1, minS));
   const as = (p, b, t0, t) => { const l = t * z.s; return l <= b ? (b - l) / 2 - t0 * z.s : klem(p, b - (t0 + t) * z.s, -t0 * z.s); };
-  z.x = as(z.x, bw, TAFEL.x, TAFEL.w); z.y = as(z.y, bh, TAFEL.y, TAFEL.h);
+  const T = zichtbaar(); z.x = as(z.x, bw, T.x, T.w); z.y = as(z.y, bh, T.y, T.h);
 }
 function zoomOp(cx, cy, f) {
   const oud = z.s; z.s = klem(oud * f, minS, Math.max(1.1, minS)); eigenZicht = true;
@@ -148,15 +153,22 @@ function teken(nu) {
       const dx = s.x - s.zx, dy = s.y - s.zy;
       if (Math.abs(dx) + Math.abs(dy) > 1) { s.zx += dx * .2; s.zy += dy * .2; nog = true; } else { s.zx = s.x; s.zy = s.y; }
     }
+    if (klein && !(mijn && mijn.p === p) && !houders.has(p) && !inKader(s)) continue;
+    if (mijn && mijn.p === p && mijn.zweef) continue; // die hangt al los onder je vinger
     const h = houders.get(p), opgetild = h || (mijn && mijn.p === p), g = opgetild ? 1.07 : 1;
     ctx.drawImage(beeld(p), s.zx - (BW * g) / 2, s.zy - (BH * g) / 2, BW * g, BH * g);
   }
   // naamkaartjes bovenop alles
   for (const [p, h] of houders) {
-    if (Date.now() - h.t > 8000) { houders.delete(p); continue; }
+    if (Date.now() - h.t > 8000) { houders.delete(p); setTimeout(toonBak); continue; }
     const s = stukken[p]; if (s.vast) { houders.delete(p); continue; }
     const g = (kijkt ? 20 : 13) / z.s; ctx.font = `700 ${g}px "Comic Relief",sans-serif`; ctx.textAlign = "center";
-    const b = ctx.measureText(naam(h.n)).width, y = s.zy + BH / 2;
+    const b = ctx.measureText(naam(h.n)).width, y = s.zy + BH / 2, pg = g * 2.9;
+    if (poppen.naturalWidth) { // poppetje bij het stukje
+      const px = s.zx + PW / 2 - pg * .3, py = s.zy - PH / 2 - pg * .7, m = poppen.naturalHeight;
+      ctx.fillStyle = "#fff4cf"; ctx.strokeStyle = "#1d1a22"; ctx.lineWidth = g * .16; ctx.beginPath(); ctx.arc(px + pg / 2, py + pg / 2, pg / 2, 0, 7); ctx.fill();
+      ctx.save(); ctx.clip(); ctx.drawImage(poppen, (h.n - 1) * m, 0, m, m, px, py, pg, pg); ctx.restore(); ctx.stroke();
+    }
     ctx.fillStyle = "#1d1a22"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(s.zx - b / 2 - g * .5, y, b + g, g * 1.6, g * .4) : ctx.rect(s.zx - b / 2 - g * .5, y, b + g, g * 1.6); ctx.fill();
     ctx.fillStyle = "#fff"; ctx.fillText(naam(h.n), s.zx, y + g * 1.15);
   }
@@ -180,7 +192,7 @@ function raak(x, y) {
   const t = naarTafel(x, y), rx = Math.max(PW * .52, 20 / z.s), ry = Math.max(PH * .52, 20 / z.s);
   let beste = -1, afstand = 1e9;
   for (let k = hoogte.length - 1; k >= 0; k--) {
-    const p = hoogte[k], s = stukken[p]; if (s.vast) continue;
+    const p = hoogte[k], s = stukken[p]; if (s.vast || (klein && !inKader(s))) continue;
     const dx = Math.abs(t.x - s.zx), dy = Math.abs(t.y - s.zy);
     if (dx < PW * .5 && dy < PH * .5) return p;              // bovenste stukje precies onder je vinger
     if (dx < rx && dy < ry && dx + dy < afstand) { beste = p; afstand = dx + dy; } // of het dichtstbijzijnde
@@ -196,7 +208,7 @@ function volg() {
 }
 function randSchuif() {
   const r = 46, f = (v, m) => (v < r ? (r - v) / r : v > m - r ? (m - r - v) / r : 0);
-  if (!mijn.los) return false;
+  if (!mijn.los || muis.y < 0 || muis.y > bh || muis.x < 0 || muis.x > bw) return false;
   const vx = klem(f(muis.x, bw), -1, 1) * 9, vy = klem(f(muis.y, bh), -1, 1) * 9;
   if (!vx && !vy) return false;
   const ox = z.x, oy = z.y; z.x += vx; z.y += vy; begrens();
@@ -210,7 +222,7 @@ bord.addEventListener("pointerdown", (e) => {
   if (vingers.size) { bewoog = true; if (mijn && !mijn.los) laatTerug(); }
   else {
     bewoog = false;
-    if (ik && !kijkt && !af()) {
+    if (ik && !kijkt && !af() && gekozen < 0) {
       const p = raak(m.x, m.y), h = houders.get(p);
       if (h) meld(naam(h.n) + " heeft dit stukje al vast.");
       else if (p >= 0) {
@@ -251,8 +263,14 @@ bord.addEventListener("pointermove", (e) => {
 function omhoog(e) {
   if (!vingers.delete(e.pointerId)) return;
   if (mijn) { if (mijn.id === e.pointerId) (e.type === "pointerup" && mijn.los ? laatLos : laatTerug)(); return; }
-  if (e.type !== "pointerup" || bewoog || !af()) return;
+  if (e.type !== "pointerup" || bewoog) return;
   const m = lokaal(e), t = naarTafel(m.x, m.y);
+  if (gekozen >= 0) { // aangetikt in de bak: leg het neer waar je tikt
+    const p = gekozen, s = stukken[p]; gekozen = -1;
+    if (!s.vast && !houders.has(p)) { mijn = { p, til: 0, x0: s.x, y0: s.y, touch: true, los: true }; s.x = t.x; s.y = t.y; naarBoven(p); laatLos(); } else toonBak();
+    return;
+  }
+  if (!af()) return;
   if (Math.hypot(t.x - SLEUTEL.x, t.y - SLEUTEL.y) < Math.max(110, 32 / z.s)) $("slot").showModal();
 }
 bord.addEventListener("pointerup", omhoog);
@@ -260,6 +278,78 @@ bord.addEventListener("pointercancel", omhoog);
 bord.addEventListener("wheel", (e) => { e.preventDefault(); const m = lokaal(e); zoomOp(m.x, m.y, Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0016))); }, { passive: false });
 $("plus").onclick = () => zoomOp(bw / 2, bh / 2, 1.6);
 $("min").onclick = () => zoomOp(bw / 2, bh / 2, 1 / 1.6);
+
+// ---------- de bak op de telefoon ----------
+const volgorde = [...Array(N).keys()]; // bij iedereen anders, zodat niet iedereen naar hetzelfde stukje grijpt
+for (let i = N - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [volgorde[i], volgorde[j]] = [volgorde[j], volgorde[i]]; }
+const isRand = (p) => kol(p) === 0 || kol(p) === KOL - 1 || rij(p) === 0 || rij(p) === RIJ - 1;
+function toonBak() {
+  if (!klein || !geladen) return;
+  const doos = $("stapel"), los = volgorde.filter((p) => !stukken[p].vast && (!inKader(stukken[p]) || (mijn && mijn.p === p && mijn.knop)));
+  const rand = los.filter(isRand); if (!rand.length) alleenRand = false;
+  const toon = alleenRand ? rand : los, wil = new Set(toon), er = new Map([...doos.children].map((k) => [+k.dataset.p, k]));
+  if (gekozen >= 0 && (!wil.has(gekozen) || houders.has(gekozen))) gekozen = -1;
+  for (const [p, k] of er) if (!wil.has(p)) k.remove();
+  let vorige = null;
+  for (const p of toon) {
+    let k = er.get(p);
+    if (!k) { k = bakKnop(p); if (vorige) vorige.after(k); else doos.prepend(k); }
+    const h = houders.get(p); k.dataset.wie = h ? naam(h.n) : "";
+    k.classList.toggle("bezet", !!h); k.classList.toggle("gekozen", p === gekozen); vorige = k;
+  }
+  $("baktekst").textContent = los.length ? `Sleep een stukje omhoog` : "Alle stukjes liggen op het bord";
+  $("rand").hidden = !rand.length; $("rand").setAttribute("aria-pressed", alleenRand);
+}
+function bakKnop(p) {
+  const k = document.createElement("button"); k.type = "button"; k.className = "stuk"; k.dataset.p = p; k.setAttribute("aria-label", "Puzzelstukje");
+  k.append(beeld(p)); k.addEventListener("pointerdown", (e) => uitBak(e, p, k));
+  k.addEventListener("click", () => {
+    if (k.dataset.sleepte) return;
+    if (houders.has(p)) return meld(naam(houders.get(p).n) + " heeft dit stukje al vast.");
+    gekozen = gekozen === p ? -1 : p; toonBak(); if (gekozen >= 0) meld("Tik nu op de plek in de puzzel.");
+  });
+  return k;
+}
+function uitBak(e, p, knop) {
+  if (e.button || mijn || !ik) return;
+  const x0 = e.clientX, y0 = e.clientY; let zweef = null;
+  const klaar = () => { removeEventListener("pointermove", schuif); removeEventListener("pointerup", los); removeEventListener("pointercancel", los); zweef?.remove(); knop.classList.remove("weg"); setTimeout(() => delete knop.dataset.sleepte, 80); };
+  const schuif = (ev) => {
+    if (ev.pointerId !== e.pointerId) return;
+    if (!zweef) {
+      if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 8) return;
+      const h = houders.get(p); if (h || stukken[p].vast) { if (h) meld(naam(h.n) + " heeft dit stukje al vast."); return klaar(); }
+      const s = stukken[p]; gekozen = -1;
+      mijn = { p, id: null, gx: 0, gy: 0, til: 40, touch: true, x0: s.x, y0: s.y, los: true, zweef: true, knop: true };
+      zweef = document.createElement("canvas"); zweef.id = "zweef"; zweef.width = beeld(p).width; zweef.height = beeld(p).height; zweef.getContext("2d").drawImage(beeld(p), 0, 0);
+      document.body.append(zweef); knop.dataset.sleepte = 1; knop.classList.add("weg"); naarBoven(p);
+    }
+    if (!mijn || mijn.p !== p) { klaar(); toonBak(); return; } // iemand anders was sneller
+    muis = lokaal(ev); volg();
+    const boven = muis.y - mijn.til < bh, g = boven ? z.s * 1.04 : Math.max(z.s, .2), b = BW * g, h = BH * g;
+    zweef.style.width = b + "px"; zweef.style.height = h + "px"; zweef.style.transform = `translate(${ev.clientX - b / 2}px,${ev.clientY - mijn.til - h / 2}px)`;
+  };
+  const los = (ev) => {
+    if (ev.pointerId !== e.pointerId) return;
+    const bezig = zweef && mijn && mijn.p === p; klaar();
+    if (bezig) {
+      const s = stukken[p], y = muis.y - mijn.til;
+      if (ev.type === "pointerup" && inKader(s) && y > 0 && y < bh && muis.x > 0 && muis.x < bw) laatLos(); else laatTerug();
+    }
+    toonBak();
+  };
+  addEventListener("pointermove", schuif); addEventListener("pointerup", los); addEventListener("pointercancel", los);
+}
+$("rand").onclick = () => { alleenRand = !alleenRand; $("stapel").scrollTo(0, 0); toonBak(); };
+const smal = matchMedia("(max-width:700px),(max-height:480px)");
+function indeling() {
+  const nu = smal.matches && !kijkt;
+  if (mijn) laatTerug();
+  klein = nu; gekozen = -1; document.body.classList.toggle("klein", nu); $("bak").hidden = !nu;
+  if (nu) $("rand").after($("spiek")); else $("min").after($("spiek"));
+  eigenZicht = false; maten(); toonBak();
+}
+smal.addEventListener("change", indeling);
 $("spiek").onclick = () => { spiek = !spiek; $("spiek").setAttribute("aria-pressed", spiek); vraag(); };
 
 function naarBoven(p) { const k = hoogte.indexOf(p); if (k >= 0 && k !== hoogte.length - 1) { hoogte.splice(k, 1); hoogte.push(p); } }
@@ -268,9 +358,10 @@ function laatTerug() { // niet echt versleept: terug naar waar het lag
   net.stuur("laat", { p, ...pak(s), n: ik }); vraag();
 }
 function laatLos() {
-  const { p } = mijn, s = stukken[p], t = thuis(p); mijn = null;
+  const { p, touch: raakt } = mijn, s = stukken[p], t = thuis(p); mijn = null;
+  const ruim = Math.max(PH * .34, Math.min(PH * .6, (raakt ? 22 : 15) / z.s));
   s.v++; s.n = ik; s.x = Math.round(s.x); s.y = Math.round(s.y);
-  if (Math.hypot(s.x - t.x, s.y - t.y) < Math.max(PH * .34, 15 / z.s)) { s.x = t.x; s.y = t.y; s.v += 1000; s.vast = true; legVast(p); }
+  if (Math.hypot(s.x - t.x, s.y - t.y) < ruim) { s.x = t.x; s.y = t.y; s.v += 1000; s.vast = true; legVast(p); }
   net.stuur("laat", { p, ...pak(s), n: ik }); bewaar(); ververs();
 }
 function legVast(p) { houders.delete(p); if (geladen) tekenStuk(lctx, p); }
@@ -316,7 +407,7 @@ function ontvang(soort, m) {
       if (mijn && mijn.p === m.p) { if (String(m.i) < sessie) { mijn = null; meld(naam(m.n) + " was je net voor!"); } else return; }
       for (const [p, h] of houders) if (h.i === m.i && p !== m.p) houders.delete(p);
       if (!houders.has(m.p)) naarBoven(m.p);
-      houders.set(m.p, { n: m.n, i: m.i, t: Date.now() });
+      const nieuw = !houders.has(m.p); houders.set(m.p, { n: m.n, i: m.i, t: Date.now() }); if (nieuw) setTimeout(toonBak);
       s.q = true; // plek onderweg: nog niet definitief
       s.x = klem(m.x, TAFEL.x, TAFEL.x + TAFEL.w); s.y = klem(m.y, TAFEL.y, TAFEL.y + TAFEL.h); vraag();
     } else if (soort === "laat") {
@@ -387,14 +478,15 @@ $("proef").hidden = echt;
 
 // ---------- scherm eromheen ----------
 function ververs() {
-  $("stand").textContent = `${vastAantal()} van ${N}`; toonSpelers(); vraag();
+  $("stand").textContent = `${vastAantal()} van ${N}`; toonSpelers(); toonBak(); vraag();
+  document.body.classList.toggle("af", af());
   if (!geladen || !(ik || kijkt)) return;
   if (vastAantal() >= N / 2 && !af() && !stroomGeweest) { stroomGeweest = true; stroomUit(); }
   if (af() && !klaarGemeld) { klaarGemeld = true; feest(); }
 }
 function toonSpelers() {
   const doos = $("spelers");
-  if (!doos.children.length) for (let n = 1; n <= SPELERS; n++) { const d = document.createElement("div"); d.className = "trui"; d.setAttribute("role", "listitem"); d.textContent = n; doos.append(d); }
+  if (!doos.children.length) for (let n = 1; n <= SPELERS; n++) { const d = document.createElement("div"); d.className = "trui"; d.setAttribute("role", "listitem"); d.style.backgroundPosition = popStijl(n); doos.append(d); }
   [...doos.children].forEach((d, k) => {
     const n = k + 1, a = stukken.filter((s) => s.vast && s.n === n).length;
     d.classList.toggle("er", online.has(n)); d.classList.toggle("klaar", !!stukken.length && af()); d.classList.toggle("ik", n === ik);
@@ -430,7 +522,7 @@ $("opnieuw").onclick = () => { nieuweRonde(ronde + 1); zendStand(); bewaar(); ve
 function toonKies() {
   $("kies").replaceChildren(...CFG.namen.slice(0, SPELERS).map((_, k) => {
     const n = k + 1, b = document.createElement("button"), c = document.createElement("b"), s = document.createElement("span");
-    b.type = "button"; b.className = "wie"; c.textContent = n; s.textContent = naam(n);
+    b.type = "button"; b.className = "wie"; c.className = "pop"; c.style.backgroundPosition = popStijl(n); s.textContent = naam(n);
     if (online.has(n)) { const e = document.createElement("small"); e.textContent = "speelt al mee"; s.append(e); }
     b.append(c, s); b.onclick = () => begin(n); return b;
   }));
@@ -442,7 +534,7 @@ function begin(n) {
 }
 function kijk() {
   kijkt = true; document.body.classList.add("kijkt"); if ($("start").open) $("start").close();
-  $("app").inert = false; eigenZicht = false; maten(); ververs();
+  $("app").inert = false; indeling(); ververs();
 }
 $("kijk").onclick = kijk;
 $("start").addEventListener("cancel", (e) => e.preventDefault());
@@ -450,7 +542,7 @@ $("start").addEventListener("cancel", (e) => e.preventDefault());
 async function start() {
   beginStand(1);
   new ResizeObserver(maten).observe($("tafel"));
-  toonSpelers(); toonKies(); $("start").showModal(); $("start").focus(); maten();
+  toonSpelers(); toonKies(); $("start").showModal(); $("start").focus(); indeling();
   foto.src = "puzzel.webp";
   try { await foto.decode(); } catch { meld("De tekening laadt niet. Ververs de pagina."); return; }
   try { const b = JSON.parse(localStorage.getItem("tafel-" + kamer)); if (b) leesStand(b); } catch {}

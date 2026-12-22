@@ -20,6 +20,8 @@ Static site, plain HTML/CSS/JS, no build step, no npm, no database. UI text is D
 - Coordinates: (0,0) is the top left of the finished puzzle (2808 x 1986 in table units), which lies on a larger table (`TAFEL`). Shapes and start positions use fixed seeds, so every device starts identical.
 - Each piece has a version `v`; the highest version wins (`neemOver`). A correct placement adds 1000, so it always beats a loose move.
 - Messages: `sleep` (position while dragging), `laat` (dropped), `hallo` (newcomer asks for the table), `stand` (full state). The first session in presence answers `hallo` and repeats `stand` now and then to repair lost messages.
+- Small screens (`klein`) use another view of the same table: the board shows only the puzzle, and loose pieces lying outside the frame (`inKader` is false) appear in a tray (`toonBak`). State and messages are identical to the big view.
+- `poppetjes.webp` holds the thirteen avatars side by side (176 px each), cut from the drawing, in the order of `namen`.
 - `zendPauze()` slows position updates as more people drag, to stay under the free plan's 100 messages per second, sent and received combined. Keep it.
 - `ronde` is the game number; "Opnieuw voor iedereen" raises it and resets everyone.
 - Empty Supabase values in `config.js` give a demo mode between tabs on one device.
