@@ -14,6 +14,7 @@ De site staat op https://familiepuzzel.vercel.app. Elke wijziging op `main` komt
 - `https://familiepuzzel.vercel.app/` is de echte puzzel (kamer `kerstavond`).
 - `...?kamer=test` is een aparte tafel om te oefenen. Test nooit in de echte kamer.
 - `...?scherm=1` toont de hele tafel op een tv, beamer of laptop, zonder zelf mee te spelen.
+- `...?reset=1` vraagt of je de tafel voor iedereen wilt leegmaken. Werkt ook samen met een kamer: `?kamer=test&reset=1`.
 - `...?wie=5` kiest meteen speler 5. Handig om iedereen een eigen link te sturen.
 
 ## Goed om te weten

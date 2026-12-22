@@ -62,8 +62,8 @@ dialog p{max-width:52ch}
 #proef{margin-top:14px;font-size:14px}
 #kijk{margin-top:16px}
 .rij{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
-#opnieuw{min-height:52px}
-.kijkt .knoppen,.kijkt #kaars{display:none}
+#opnieuw,#resetnee{min-height:52px}
+.kijkt #plus,.kijkt #min,.kijkt #kaars{display:none}
 .kijkt h1,.kijkt #stand{font-size:clamp(20px,2.6vw,40px)}
 .kijkt #spelers{max-width:none}
 .kijkt .trui{max-width:44px}

@@ -350,7 +350,7 @@ function indeling() {
   const nu = smal.matches && !kijkt;
   if (mijn) laatTerug();
   klein = nu; gekozen = -1; document.body.classList.toggle("klein", nu); $("bak").hidden = !nu;
-  if (nu) $("bakkop").append($("spiek")); else $("min").after($("spiek"));
+  if (nu) { spiek = false; $("spiek").setAttribute("aria-pressed", false); } // spieken kan alleen op een groot scherm
   eigenZicht = false; maten(); toonBak();
 }
 smal.addEventListener("change", indeling);
@@ -422,8 +422,10 @@ function ontvang(soort, m) {
 }
 const maakStand = () => ({ r: ronde, st: stukken.map((s, p) => { const o = mijn && mijn.p === p ? { x: mijn.x0, y: mijn.y0 } : s; return [Math.round(o.x), Math.round(o.y), s.v, s.vast ? 1 : 0, s.n]; }) });
 function zendStand() { if (stukken.length) { laatsteStand = performance.now(); gewijzigd = false; net.stuur("stand", maakStand()); } }
+// Een nieuwe ronde krijgt een nummer op basis van de tijd, zodat ze altijd wint van een oude stand op een ander apparaat.
+const volgendeRonde = () => Math.max(ronde + 1, Math.floor((Date.now() - Date.UTC(2026, 11, 22)) / 1000));
 function leesStand(m) {
-  if (!Number.isInteger(m.r) || m.r < ronde || m.r > ronde + 1000 || !Array.isArray(m.st) || m.st.length !== N) return;
+  if (!Number.isInteger(m.r) || m.r < ronde || m.r > volgendeRonde() + 86400 || !Array.isArray(m.st) || m.st.length !== N) return;
   if (m.r > ronde) nieuweRonde(m.r);
   m.st.forEach((a, p) => { if (Array.isArray(a) && !(mijn && mijn.p === p && !a[3]) && !houders.has(p) | a[3]) neemOver(p, { x: a[0], y: a[1], v: a[2], vast: a[3], n: a[4] }); });
   bewaar(); ververs();
@@ -521,7 +523,15 @@ function feest() {
 }
 $("slottitel").textContent = CFG.slot.titel; $("slottekst").textContent = CFG.slot.tekst;
 $("slotdicht").onclick = () => $("slot").close();
-$("opnieuw").onclick = () => { nieuweRonde(ronde + 1); zendStand(); bewaar(); ververs(); };
+function begintOpnieuw() { nieuweRonde(volgendeRonde()); zendStand(); bewaar(); ververs(); }
+$("opnieuw").onclick = begintOpnieuw;
+$("resetnee").onclick = () => $("reset").close();
+$("resetja").onclick = () => { $("reset").close(); begintOpnieuw(); setTimeout(zendStand, 1500); meld("De tafel is leeg. Iedereen begint opnieuw."); };
+function vraagReset() { // via ?reset=1; het adres wordt meteen weer gewoon, zodat verversen niet nog eens reset
+  if (!zoek.has("reset")) return;
+  const u = new URL(location.href); u.searchParams.delete("reset"); history.replaceState(null, "", u);
+  $("reset").showModal();
+}
 
 function toonKies() {
   $("kies").replaceChildren(...CFG.namen.slice(0, SPELERS).map((_, k) => {
@@ -553,9 +563,10 @@ async function start() {
   await net.start();
   for (const [p, s] of stukken.entries()) if (s.vast) tekenStuk(lctx, p);
   stroomGeweest = vastAantal() >= N / 2; geladen = true;
-  if (kijkt || zoek.has("scherm")) return kijk();
+  if (kijkt || zoek.has("scherm")) { kijk(); return vraagReset(); }
   let w = +zoek.get("wie"); try { w = w || +localStorage.getItem("puzzel-wie"); } catch {}
   if (goedN(w) && !ik) begin(w); else ververs();
+  vraagReset();
 }
 start();
 })();

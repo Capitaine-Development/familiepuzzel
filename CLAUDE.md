@@ -24,6 +24,6 @@ Static site, plain HTML/CSS/JS, no build step, no npm, no database. UI text is D
 - `KOL` x `RIJ` sets the number of pieces. If you change it, also change the `tafel30-` prefix (old and new versions must not share a channel), the texts in `index.html` and the start slots in `beginStand`.
 - `poppetjes.webp` holds the thirteen avatars side by side (176 px each), cut from the drawing, in the order of `namen`.
 - `zendPauze()` slows position updates as more people drag, to stay under the free plan's 100 messages per second, sent and received combined. Keep it.
-- `ronde` is the game number; "Opnieuw voor iedereen" raises it and resets everyone.
+- `ronde` is the game number; "Opnieuw voor iedereen" and `?reset=1` raise it (time based, see `volgendeRonde`) and reset everyone.
 - Empty Supabase values in `config.js` give a demo mode between tabs on one device.
 - The blackout at the halfway point is a joke about power cuts in Malawi, not a bug.
