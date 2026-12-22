@@ -27,4 +27,5 @@ Static site, plain HTML/CSS/JS, no build step, no npm, no database. UI text is D
 - The name is asked on every load (unless `?wie=` is set) and can be changed by tapping the avatars.
 - `ronde` is the game number; "Opnieuw voor iedereen" and `?reset=1` raise it (time based, see `volgendeRonde`) and reset everyone.
 - Empty Supabase values in `config.js` give a demo mode between tabs on one device.
+- The "Spiek" button only shows on the viewing screen (`?scherm=1`), never for players.
 - The blackout at the halfway point is a joke about power cuts in Malawi, not a bug.

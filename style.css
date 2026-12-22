@@ -64,6 +64,7 @@ dialog p{max-width:52ch}
 #kijk{margin-top:16px}
 .rij{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 #opnieuw,#resetnee{min-height:52px}
+body:not(.kijkt) #spiek{display:none} /* spieken kan alleen op het kijkscherm */
 .kijkt #plus,.kijkt #min,.kijkt #kaars{display:none}
 .kijkt h1,.kijkt #stand{font-size:clamp(20px,2.6vw,40px)}
 .kijkt #spelers{max-width:none}
