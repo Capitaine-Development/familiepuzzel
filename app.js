@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 
 // ---------- vaste gegevens ----------
 // De puzzel is W x H groot en ligt midden op een grotere tafel. Punt (0,0) is de linkerbovenhoek van de puzzel.
-const W = 2808, H = 1986, KOL = 8, RIJ = 5, N = KOL * RIJ, SPELERS = 13;
+const W = 2808, H = 1986, KOL = 10, RIJ = 5, N = KOL * RIJ, SPELERS = 13;
 const PW = W / KOL, PH = H / RIJ, MARGE = Math.min(PW, PH) * 0.3;
 const TAFEL = { x: -946, y: -1010, w: 4700, h: 4006 };
 const SLEUTEL = { x: (2110 / 4200) * W, y: (1345 / 2970) * H };
@@ -90,7 +90,7 @@ const zichtbaar = () => (klein ? { x: -25, y: -25, w: W + 50, h: H + 50 } : TAFE
 function beginStand(r) {
   const w = mulberry(777 + r * 31), plekken = [], cw = TAFEL.w / 10, ch = 505;
   for (let y = 0; y < 2; y++) for (let x = 0; x < 10; x++) plekken.push([TAFEL.x + (x + .5) * cw, TAFEL.y + (y + .5) * ch], [TAFEL.x + (x + .5) * cw, H + (y + .5) * ch]);
-  for (let y = 0; y < 3; y++) for (const x of [TAFEL.x + 430, W + 516]) plekken.push([x, (y + .5) * (H / 3)]);
+  for (let y = 0; y < 3; y++) for (const x of [TAFEL.x + 236, TAFEL.x + 700, W + 246, W + 710]) plekken.push([x, (y + .5) * (H / 3)]);
   for (let i = plekken.length - 1; i > 0; i--) { const j = Math.floor(w() * (i + 1)); [plekken[i], plekken[j]] = [plekken[j], plekken[i]]; }
   stukken = Array.from({ length: N }, (_, i) => {
     const x = Math.round(plekken[i][0] + (w() - .5) * 50), y = Math.round(plekken[i][1] + (w() - .5) * 44);
@@ -298,10 +298,10 @@ function toonBak() {
   $("baktekst").textContent = aantal ? "Sleep een stukje omhoog" : "Alle stukjes liggen op het bord";
 }
 function bakMaat() { // zo groot mogelijk, maar wel alles tegelijk in beeld
-  const doos = $("stapel"), b = doos.clientWidth - 12, h = doos.clientHeight - 6, cw = PW + 1.35 * MARGE, ch = PH + 1.35 * MARGE;
+  const doos = $("stapel"), b = doos.clientWidth - 12, h = doos.clientHeight - 6, cw = PW + 1.35 * MARGE, ch = PH + 1.35 * MARGE, rand = .7 * MARGE; // rand: ook de uitsteeksels van de buitenste stukjes passen erin
   if (b < 50 || h < 50) return;
   let g = 0, kol = 1;
-  for (let c = 3; c <= N; c++) { const m = Math.min(b / c / cw, h / Math.ceil(N / c) / ch); if (m > g) { g = m; kol = c; } }
+  for (let c = 3; c <= N; c++) { const m = Math.min(b / (c * cw + rand), h / (Math.ceil(N / c) * ch + rand)); if (m > g) { g = m; kol = c; } }
   doos.style.setProperty("--kol", kol); doos.style.setProperty("--b", cw * g + "px"); doos.style.setProperty("--h", ch * g + "px"); doos.style.setProperty("--beeld", BW * g + "px");
 }
 new ResizeObserver(bakMaat).observe($("stapel"));
@@ -438,12 +438,12 @@ setInterval(() => { if (gewijzigd && geladen && !document.hidden && net.leider()
 
 // De stand blijft ook op je eigen apparaat staan, voor als je de pagina ververst.
 let bewaarTijd = 0;
-function bewaar() { clearTimeout(bewaarTijd); bewaarTijd = setTimeout(() => { try { localStorage.setItem("tafel40-" + kamer, JSON.stringify(maakStand())); } catch {} }, 300); }
+function bewaar() { clearTimeout(bewaarTijd); bewaarTijd = setTimeout(() => { try { localStorage.setItem("tafel50-" + kamer, JSON.stringify(maakStand())); } catch {} }, 300); }
 function nieuweRonde(r) { beginStand(r); lctx.clearRect(0, 0, W, H); if ($("slot").open) $("slot").close(); eigenZicht = false; maten(); }
 
 function supabaseNet() {
   const db = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: false }, realtime: { params: { eventsPerSecond: 10 } } });
-  const kanaal = db.channel("tafel40-" + kamer, { config: { presence: { key: sessie }, broadcast: { self: false } } });
+  const kanaal = db.channel("tafel50-" + kamer, { config: { presence: { key: sessie }, broadcast: { self: false } } });
   let verbonden = false, gemeld = false;
   const aanwezig = () => { if (verbonden && (ik || kijkt)) kanaal.track({ speler: ik }); }; // een kijkscherm telt mee als speler 0
   const ids = () => Object.keys(kanaal.presenceState()).sort();
@@ -468,7 +468,7 @@ function supabaseNet() {
   return n;
 }
 function proefNet() { // zonder Supabase: samenspelen tussen tabbladen op één apparaat
-  const zender = "BroadcastChannel" in window ? new BroadcastChannel("tafel40-" + kamer) : null, wie = new Map();
+  const zender = "BroadcastChannel" in window ? new BroadcastChannel("tafel50-" + kamer) : null, wie = new Map();
   const n = {
     start() {
       zender?.addEventListener("message", ({ data: d }) => { if (d.soort === "hier") { wie.set(d.m.i, { n: d.m.n, t: Date.now() }); sync(); } else ontvang(d.soort, d.m); });
@@ -571,7 +571,7 @@ async function start() {
   toonSpelers(); toonKies(); $("start").showModal(); $("start").focus(); indeling();
   foto.src = "puzzel.webp";
   try { await foto.decode(); } catch { meld("De tekening laadt niet. Ververs de pagina."); return; }
-  try { const b = JSON.parse(localStorage.getItem("tafel40-" + kamer)); if (b) leesStand(b); } catch {}
+  try { const b = JSON.parse(localStorage.getItem("tafel50-" + kamer)); if (b) leesStand(b); } catch {}
   await net.start();
   for (const [p, s] of stukken.entries()) if (s.vast) tekenStuk(lctx, p);
   stroomGeweest = vastAantal() >= N / 2; geladen = true;
