@@ -1,6 +1,6 @@
 # Family jigsaw: one shared live table
 
-Static site, plain HTML/CSS/JS, no build step, no npm, no database. UI text is Dutch. Up to 13 family members solve one 50-piece puzzle together before Christmas Eve (24 December 2026).
+Static site, plain HTML/CSS/JS, no build step, no npm, no database. UI text is Dutch. Up to 14 family members solve one 50-piece puzzle together before Christmas Eve (24 December 2026).
 
 ## State at handover
 
@@ -22,7 +22,7 @@ Static site, plain HTML/CSS/JS, no build step, no npm, no database. UI text is D
 - Messages: `sleep` (position while dragging), `laat` (dropped), `hallo` (newcomer asks for the table), `stand` (full state). The first session in presence answers `hallo` and repeats `stand` now and then to repair lost messages.
 - Small screens (`klein`) use another view of the same table: the board shows only the puzzle, and loose pieces lying outside the frame (`inKader` is false) appear in a tray (`toonBak`). Every piece has a fixed slot there and all slots fit without scrolling. Keep `touch-action: none`: when the tray could scroll, the browser cancelled drags and pieces jumped back. State and messages are identical to the big view.
 - `KOL` x `RIJ` sets the number of pieces. If you change it, also change the `tafel50-` prefix (old and new versions must not share a channel), the texts in `index.html` and the start slots in `beginStand`.
-- `poppetjes.webp` holds the thirteen avatars side by side (176 px each), drawn after family photos, in the order of `namen`.
+- `poppetjes.webp` holds the fourteen avatars side by side (176 px each), drawn after family photos, in the order of `namen`. The count is `SPELERS` in `app.js` and `background-size` (100% per avatar) in `style.css`. Arthur (14) is not in the drawing.
 - Supabase Pro: 500 messages per second (free: 100), sent and received combined, so one broadcast in a room of 14 connections costs 14. `zendPauze()` therefore spaces out positions while dragging (budget 250/s, minimum 60 ms) and leaves the rest for picking up, dropping and joining. Measured with 13 simulated players dragging nonstop plus a big screen: 272/s on average, peak 322. Do not raise the budget without measuring again.
 - The name is asked on every load (unless `?wie=` is set) and can be changed by tapping the avatars.
 - `ronde` is the game number; "Opnieuw voor iedereen" and `?reset=1` raise it (time based, see `volgendeRonde`) and reset everyone.

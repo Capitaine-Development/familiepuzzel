@@ -7,7 +7,7 @@ window.PUZZEL = {
   supabaseUrl: "https://gtnmyqfuanroxdstdiny.supabase.co",
   supabaseKey: "sb_publishable_Aviox2pfPG1LY0u0njed8Q_Be6ChD8-",
 
-  // Dertien namen, in de volgorde van de nummers op de truien in de tekening.
+  // Veertien namen; 1 tot en met 13 in de volgorde van de nummers op de truien in de tekening.
   namen: [
     "Martin",
     "Sabine",
@@ -22,6 +22,7 @@ window.PUZZEL = {
     "Fien",
     "Roxanne",
     "Martijn",
+    "Arthur",
   ],
 
   // De tekst die verschijnt als iemand de sleutel aantikt.

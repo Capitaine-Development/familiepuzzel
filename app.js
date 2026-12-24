@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 
 // ---------- vaste gegevens ----------
 // De puzzel is W x H groot en ligt midden op een grotere tafel. Punt (0,0) is de linkerbovenhoek van de puzzel.
-const W = 2808, H = 1986, KOL = 10, RIJ = 5, N = KOL * RIJ, SPELERS = 13;
+const W = 2808, H = 1986, KOL = 10, RIJ = 5, N = KOL * RIJ, SPELERS = 14;
 const PW = W / KOL, PH = H / RIJ, MARGE = Math.min(PW, PH) * 0.3;
 const TAFEL = { x: -946, y: -1010, w: 4700, h: 4006 };
 const SLEUTEL = { x: (2110 / 4200) * W, y: (1345 / 2970) * H };
@@ -54,7 +54,7 @@ function vorm(i) {
   return (vormen[i] = p);
 }
 const foto = new Image();
-const poppen = new Image(); // dertien poppetjes naast elkaar, in de volgorde van de nummers
+const poppen = new Image(); // veertien poppetjes naast elkaar, in de volgorde van de nummers
 poppen.src = "poppetjes.webp"; poppen.onload = () => vraag();
 const popStijl = (n) => `${((n - 1) / (SPELERS - 1)) * 100}% 0`;
 function tekenStuk(ctx, i) {
